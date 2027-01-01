@@ -4,6 +4,7 @@ create table reminders
     employee_id uuid not null,
     text text not null,
     timestamp timestamp with time zone not null,
+    timezone character varying not null default 'UTC',
     is_recurring boolean not null,
     recurrence_interval int,
     recurrence_frequency int
@@ -17,6 +18,8 @@ create table occurrences
     is_acknowledged boolean not null,
     notification_sent bool default false
 );
+
+create unique index occurrences_reminder_id_timestamp_uk on occurrences (reminder_id, timestamp);
 
 
 

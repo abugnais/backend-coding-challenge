@@ -74,7 +74,8 @@ class PostgresOccurrencesRepository(
                 REMINDERS.ID.eq(OCCURRENCES.REMINDER_ID)
             )
             .where(
-                OCCURRENCES.TIMESTAMP.lt(instant)
+                OCCURRENCES.TIMESTAMP.lt(instant),
+                OCCURRENCES.IS_ACKNOWLEDGED.isFalse
             )
             .fetchGroups {
                 val reminder = it.into(REMINDERS).toReminder()
@@ -125,7 +126,8 @@ class PostgresOccurrencesRepository(
             .from(REMINDERS)
             .leftJoin(OCCURRENCES).on(OCCURRENCES.REMINDER_ID.eq(REMINDERS.ID))
             .where(
-                REMINDERS.RECURRENCE_INTERVAL.isNotNull
+                REMINDERS.IS_RECURRING.isTrue
+                    .and(REMINDERS.RECURRENCE_INTERVAL.isNotNull)
                     .and(REMINDERS.RECURRENCE_FREQUENCY.isNotNull)
             ).groupBy(
                 REMINDERS.ID,
@@ -152,6 +154,20 @@ class PostgresOccurrencesRepository(
             }
 
         return nextRemindersInstants.toMap()
+    }
+
+    override fun findAllUnacknowledged(): Collection<Occurrence> {
+        val records = dslContext.select()
+            .from(OCCURRENCES)
+            .join(REMINDERS).on(
+                REMINDERS.ID.eq(OCCURRENCES.REMINDER_ID)
+            )
+            .where(OCCURRENCES.IS_ACKNOWLEDGED.isFalse)
+            .fetchGroups {
+                val reminder = it.into(REMINDERS).toReminder()
+                it.into(OCCURRENCES).toReminderOccurrence(reminder)
+            }
+        return records.map { it.key }
     }
 
     override fun markAsNotified(occurrence: Occurrence) {
@@ -184,6 +200,7 @@ class PostgresOccurrencesRepository(
             employeeId = this.employeeId,
             text = this.text,
             date = this.timestamp.toString(),
+            timezone = this.timezone,
             isRecurring = this.isRecurring,
             recurringInterval = this.recurrenceInterval,
             recurringFrequency = this.recurrenceFrequency

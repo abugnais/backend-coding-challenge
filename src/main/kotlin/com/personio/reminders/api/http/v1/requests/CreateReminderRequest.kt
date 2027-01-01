@@ -8,6 +8,8 @@ data class CreateReminderRequest(
     @JsonProperty("employee_id")
     val employeeId: UUID,
     val date: String,
+    @JsonProperty("timezone")
+    val timezone: String = "UTC",
     @JsonProperty("is_recurring")
     val isRecurring: Boolean,
     @JsonProperty("recurrence_interval")
