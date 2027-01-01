@@ -7,6 +7,7 @@ data class CreateReminderCommand(
     val employeeId: UUID,
     val text: String,
     val date: String,
+    val timezone: String,
     val isRecurring: Boolean,
     val recurringInterval: Int?,
     val recurringFrequency: Int?
@@ -17,6 +18,7 @@ data class CreateReminderCommand(
                 employeeId = request.employeeId,
                 text = request.text,
                 date = request.date,
+                timezone = request.timezone,
                 isRecurring = request.isRecurring,
                 recurringInterval = request.recurrenceInterval,
                 recurringFrequency = request.recurrenceFrequency

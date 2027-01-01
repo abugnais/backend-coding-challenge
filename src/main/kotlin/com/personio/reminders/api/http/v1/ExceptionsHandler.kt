@@ -40,11 +40,11 @@ class ExceptionsHandler(@Autowired private val messageSource: MessageSource) {
     }
 
     @ExceptionHandler(
-        value = [HttpMessageNotReadableException::class, MissingServletRequestParameterException::class]
+        value = [HttpMessageNotReadableException::class, MissingServletRequestParameterException::class, IllegalArgumentException::class]
     )
     fun handleInvalidInputException(ex: Exception, request: WebRequest, locale: Locale) =
         responseWithApiError(
-            HttpStatus.BAD_REQUEST, messageSource.getMessage("invalid-input", null, locale), null, ex
+            HttpStatus.BAD_REQUEST, ex.message ?: messageSource.getMessage("invalid-input", null, locale), null, ex
         )
 
     @ExceptionHandler(value = [ReminderNotFoundException::class, OccurrenceNotFoundException::class])

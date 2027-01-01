@@ -3,6 +3,10 @@ package com.personio.reminders.infra.postgres
 import com.personio.reminders.domain.reminders.Reminder
 import com.personio.reminders.domain.reminders.RemindersRepository
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.UUID
 import org.jooq.DSLContext
 import org.jooq.generated.tables.Occurrences.OCCURRENCES
@@ -37,6 +41,7 @@ class PostgresRemindersRepository(
          *
          * Check the README file to learn how to execute JOOQ's code generation task.
          */
+        val timestamp = parseReminderDate(reminder.date, reminder.timezone)
         dslContext.insertInto(
             REMINDERS
         ).columns(
@@ -44,6 +49,7 @@ class PostgresRemindersRepository(
             REMINDERS.EMPLOYEE_ID,
             REMINDERS.TEXT,
             REMINDERS.TIMESTAMP,
+            REMINDERS.TIMEZONE,
             REMINDERS.IS_RECURRING,
             REMINDERS.RECURRENCE_INTERVAL,
             REMINDERS.RECURRENCE_FREQUENCY
@@ -51,11 +57,29 @@ class PostgresRemindersRepository(
             reminder.id,
             reminder.employeeId,
             reminder.text,
-            Instant.parse(reminder.date),
+            timestamp,
+            reminder.timezone,
             reminder.isRecurring,
             reminder.recurringInterval,
             reminder.recurringFrequency
         ).execute()
+
+    }
+
+    private fun parseReminderDate(date: String, timezone: String): Instant {
+        val zoneId = ZoneId.of(timezone)
+        return try {
+            Instant.parse(date)
+        } catch (_: Exception) {
+            try {
+                ZonedDateTime.of(LocalDate.parse(date), LocalTime.MIDNIGHT, zoneId).toInstant()
+            } catch (_: Exception) {
+                throw IllegalArgumentException(
+                    "Invalid date format: $date. Expected ISO-8601 instant or date (e.g. 2020-01-01T00:00:00Z or 2020-01-01)."
+                )
+            }
+        }
+    }
     }
 
     override fun findAll(employeeId: UUID): Collection<Reminder> {
@@ -80,6 +104,7 @@ class PostgresRemindersRepository(
             employeeId = this.employeeId,
             text = this.text,
             date = this.timestamp.toString(),
+            timezone = this.timezone,
             isRecurring = this.isRecurring,
             recurringInterval = this.recurrenceInterval,
             recurringFrequency = this.recurrenceFrequency

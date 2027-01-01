@@ -10,6 +10,7 @@ interface OccurrencesRepository {
     fun create(reminderId: UUID, date: String): UUID
     fun findAt(instant: Instant): Collection<Occurrence>
     fun findAt(instant: Instant, employeeId: UUID): Collection<Occurrence>
+    fun findAllUnacknowledged(): Collection<Occurrence>
     fun findBy(id: UUID): Occurrence?
     fun getInstantForNextReminderOccurrences(): Map<UUID, Instant>
     fun markAsNotified(occurrence: Occurrence)

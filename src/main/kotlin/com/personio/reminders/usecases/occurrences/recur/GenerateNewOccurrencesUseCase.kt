@@ -21,12 +21,13 @@ class GenerateNewOccurrencesUseCase(
     fun generateNewOccurrences() {
         val instantsForNextReminderOccurrences = occurrencesRepository
             .getInstantForNextReminderOccurrences()
-        instantsForNextReminderOccurrences.forEach {
-            val reminderId = it.key
-            val occurrenceInstant = it.value.toString()
-
-            val occurrenceId = occurrencesRepository.create(reminderId, occurrenceInstant)
-            logger.info("Scheduled occurrence $occurrenceId @ $occurrenceInstant for reminder $reminderId}")
+        instantsForNextReminderOccurrences.forEach { (reminderId, occurrenceInstant) ->
+            try {
+                val occurrenceId = occurrencesRepository.create(reminderId, occurrenceInstant.toString())
+                logger.info("Scheduled occurrence $occurrenceId @ $occurrenceInstant for reminder $reminderId")
+            } catch (e: Exception) {
+                logger.error("Failed to generate occurrence for reminder $reminderId at $occurrenceInstant", e)
+            }
         }
     }
 }
